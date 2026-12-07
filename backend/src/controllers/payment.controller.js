@@ -6,7 +6,8 @@ import Purchase from "../models/Purchase.model.js";
 import ApiError from "../utils/ApiError.js";
 import ApiResponse from "../utils/ApiResponse.js";
 import asyncHandler from "../utils/asyncHandler.js";
-import cleanupSoldListing from "../utils/cleanupSoldListing.js";
+import { scheduleSoldListingCleanup } from "../services/soldListingQueue.service.js";
+import { invalidateListingCaches } from "../services/listingCache.service.js";
 
 const isValidSignature = (orderId, paymentId, signature) => {
   if (
@@ -131,6 +132,7 @@ export const verifyPayment = asyncHandler(async (req, res) => {
   if (!claimedListing) {
     throw new ApiError(409, "Listing is no longer available");
   }
+  await invalidateListingCaches();
 
   let purchase;
   try {
@@ -166,10 +168,14 @@ export const verifyPayment = asyncHandler(async (req, res) => {
       { _id: claimedListing._id, status: "sold" },
       { $set: { status: "available" } }
     );
+    await invalidateListingCaches();
     throw error;
   }
 
-  await cleanupSoldListing(claimedListing._id);
+  await scheduleSoldListingCleanup(
+    claimedListing._id,
+    claimedListing.updatedAt?.getTime(),
+  );
 
   return res.status(200).json(
     new ApiResponse(

@@ -117,7 +117,12 @@ MONGO_URI=your_mongodb_uri
 JWT_SECRET=your_secret
 RAZORPAY_KEY_ID=your_key
 RAZORPAY_KEY_SECRET=your_secret
+REDIS_URL=redis://127.0.0.1:6379
 ```
+
+`REDIS_URL` is optional for local development. When configured, it enables the
+short-lived public listing cache and BullMQ sold-listing cleanup queue. Run the
+cleanup worker in a separate backend process with `npm run worker:sold-cleanup`.
 
 ---
 

@@ -3,7 +3,8 @@ import Purchase from "../models/Purchase.model.js";
 import ApiError from "../utils/ApiError.js";
 import ApiResponse from "../utils/ApiResponse.js";
 import asyncHandler from "../utils/asyncHandler.js";
-import cleanupSoldListing from "../utils/cleanupSoldListing.js";
+import { scheduleSoldListingCleanup } from "../services/soldListingQueue.service.js";
+import { invalidateListingCaches } from "../services/listingCache.service.js";
 
 /* Buy a listing with an atomic availability check. */
 export const buyListing = asyncHandler(async (req, res) => {
@@ -28,6 +29,7 @@ export const buyListing = asyncHandler(async (req, res) => {
     }
     throw new ApiError(409, "Listing is no longer available");
   }
+  await invalidateListingCaches();
 
   let purchase;
   try {
@@ -42,10 +44,11 @@ export const buyListing = asyncHandler(async (req, res) => {
       { _id: listing._id, status: "sold" },
       { $set: { status: "available" } }
     );
+    await invalidateListingCaches();
     throw error;
   }
 
-  await cleanupSoldListing(listing._id);
+  await scheduleSoldListingCleanup(listing._id, listing.updatedAt?.getTime());
 
   return res.status(201).json(
     new ApiResponse(201, purchase, "Item purchased successfully")

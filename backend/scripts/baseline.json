@@ -1,0 +1,57 @@
+{
+  "timestamp": "2026-12-06T20:36:33.065Z",
+  "baseUrl": "http://127.0.0.1:5000",
+  "durationSeconds": 5,
+  "concurrency": 4,
+  "warmupSeconds": 1,
+  "results": [
+    {
+      "endpoint": "listing-feed-default",
+      "requests": 416,
+      "successfulResponses": 416,
+      "transportErrors": 0,
+      "statusCounts": {
+        "200": 416
+      },
+      "errorRate": 0,
+      "requestsPerSecond": 83.2,
+      "latencyMs": {
+        "p50": 42.35059999999976,
+        "p95": 69.51270000000022,
+        "p99": 86.71200000000044
+      }
+    },
+    {
+      "endpoint": "listing-feed-category",
+      "requests": 1079,
+      "successfulResponses": 1079,
+      "transportErrors": 0,
+      "statusCounts": {
+        "200": 1079
+      },
+      "errorRate": 0,
+      "requestsPerSecond": 215.8,
+      "latencyMs": {
+        "p50": 17.73999999999978,
+        "p95": 23.71099999999933,
+        "p99": 34.534999999999854
+      }
+    },
+    {
+      "endpoint": "listing-detail",
+      "requests": 4216,
+      "successfulResponses": 4216,
+      "transportErrors": 0,
+      "statusCounts": {
+        "200": 4216
+      },
+      "errorRate": 0,
+      "requestsPerSecond": 843.2,
+      "latencyMs": {
+        "p50": 4.5033000000003085,
+        "p95": 6.916300000000774,
+        "p99": 11.0596000000005
+      }
+    }
+  ]
+}

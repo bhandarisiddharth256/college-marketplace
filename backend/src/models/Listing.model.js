@@ -55,11 +55,14 @@ const listingSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
-const Listing = mongoose.model("Listing", listingSchema);
-
 listingSchema.index({ status: 1 });
 listingSchema.index({ category: 1 });
 listingSchema.index({ price: 1 });
 listingSchema.index({ owner: 1 });
+listingSchema.index({ status: 1, isDeleted: 1, createdAt: -1 });
+listingSchema.index({ status: 1, isDeleted: 1, category: 1, createdAt: -1 });
+listingSchema.index({ owner: 1, isDeleted: 1, createdAt: -1 });
+
+const Listing = mongoose.model("Listing", listingSchema);
 
 export default Listing;

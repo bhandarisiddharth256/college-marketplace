@@ -7,7 +7,8 @@ import {
   getListingsAdmin,
   deleteListingAdmin,
   getReportedMessages,
-  deleteReportedMessage
+  deleteReportedMessage,
+  getCachePerformance,
 } from "../controllers/admin.controller.js";
 
 const router = express.Router();
@@ -15,6 +16,7 @@ const router = express.Router();
 router.use(protect,isAdmin);
 
 router.get("/stats",getAdminStats);
+router.get("/performance/cache",getCachePerformance);
 router.get("/users",getUsersAdmin);
 router.get("/listings",getListingsAdmin);
 router.delete("/listings/:id",deleteListingAdmin);

@@ -2,12 +2,15 @@ import Listing from "../models/Listing.model.js";
 import ApiError from "../utils/ApiError.js";
 import ApiResponse from "../utils/ApiResponse.js";
 import asyncHandler from "../utils/asyncHandler.js";
-import cleanupSoldListing from "../utils/cleanupSoldListing.js";
+import { scheduleSoldListingCleanup } from "../services/soldListingQueue.service.js";
+import {
+  invalidateListingCaches,
+  readListingCache,
+  writeListingCache,
+} from "../services/listingCache.service.js";
 import cleanupListingReferences from "../utils/cleanupListingReferences.js";
 import uploadToCloudinary from "../utils/uploadToCloudinary.js";
 import deleteFromCloudinary from "../utils/deleteFromCloudinary.js";
-import Cart from "../models/CartItem.model.js";
-import Wishlist from "../models/WishlistItem.model.js";
 
 /* 🆕 Create new listing */
 export const createListing = asyncHandler(async (req, res) => {
@@ -46,6 +49,7 @@ export const createListing = asyncHandler(async (req, res) => {
     images: imageUrls,
     owner: req.user._id,
   });
+  await invalidateListingCaches();
 
   return res
     .status(201)
@@ -90,6 +94,21 @@ export const getAllListings = asyncHandler(async (req, res) => {
     if (maxPrice !== Infinity) filter.price.$lte = maxPrice;
   }
   filter.isDeleted = false;
+
+  const cacheKey = JSON.stringify({
+    page,
+    limit,
+    category: req.query.category || null,
+    minPrice: req.query.minPrice ?? null,
+    maxPrice: req.query.maxPrice ?? null,
+  });
+  const cached = await readListingCache("feed", cacheKey);
+  if (cached?.value) {
+    return res.status(200).json(
+      new ApiResponse(200, cached.value, "Marketplace listings fetched"),
+    );
+  }
+
   const listings = await Listing.find(filter)
     .populate("owner", "name college")
     .sort({ createdAt: -1 })
@@ -97,16 +116,18 @@ export const getAllListings = asyncHandler(async (req, res) => {
     .limit(limit);
 
   const total = await Listing.countDocuments(filter);
+  const data = {
+    listings,
+    page,
+    totalPages: Math.ceil(total / limit),
+    totalItems: total,
+  };
+  if (cached) await writeListingCache("feed", cacheKey, cached.version, data);
 
   return res.status(200).json(
     new ApiResponse(
       200,
-      {
-        listings,
-        page,
-        totalPages: Math.ceil(total / limit),
-        totalItems: total,
-      },
+      data,
       "Marketplace listings fetched",
     ),
   );
@@ -151,15 +172,8 @@ export const markListingAsSold = asyncHandler(async (req, res) => {
   listing.status = "sold";
   await listing.save();
 
-  /* ---------------- FIND AFFECTED USERS ---------------- */
-  const cartUsers = await Cart.find({ listing: listing._id }).distinct("user");
-  const wishlistUsers = await Wishlist.find({ listing: listing._id }).distinct(
-    "user",
-  );
-
-  /* ---------------- CLEANUP ---------------- */
-  // 🧹 Remove from all carts & wishlists (your existing logic)
-  await cleanupSoldListing(listing._id);
+  await invalidateListingCaches();
+  await scheduleSoldListingCleanup(listing._id, listing.updatedAt?.getTime());
 
   return res
     .status(200)
@@ -216,6 +230,7 @@ export const updateListing = asyncHandler(async (req, res) => {
   }
 
   await listing.save();
+  await invalidateListingCaches();
 
   return res
     .status(200)
@@ -249,6 +264,7 @@ export const deleteListing = asyncHandler(async (req, res) => {
   // Delete listing
   listing.isDeleted = true;
   await listing.save()
+  await invalidateListingCaches();
 
   return res
     .status(200)
@@ -287,6 +303,7 @@ export const removeListingImage = asyncHandler(async (req, res) => {
   listing.images = listing.images.filter((img) => img !== imageUrl);
 
   await listing.save();
+  await invalidateListingCaches();
 
   return res
     .status(200)
@@ -337,6 +354,7 @@ export const reorderListingImages = asyncHandler(async (req, res) => {
   // Reorder
   listing.images = images;
   await listing.save();
+  await invalidateListingCaches();
 
   return res
     .status(200)
@@ -347,6 +365,14 @@ export const reorderListingImages = asyncHandler(async (req, res) => {
 
 /* 🔍 Get single listing by ID */
 export const getListingById = asyncHandler(async (req, res) => {
+  const cacheKey = req.params.id;
+  const cached = await readListingCache("detail", cacheKey);
+  if (cached?.value) {
+    return res.status(200).json(
+      new ApiResponse(200, cached.value, "Listing fetched successfully"),
+    );
+  }
+
   const listing = await Listing.findOne({
     _id: req.params.id,
     isDeleted: false,
@@ -354,6 +380,10 @@ export const getListingById = asyncHandler(async (req, res) => {
 
   if (!listing) {
     throw new ApiError(404, "Listing not found");
+  }
+
+  if (cached) {
+    await writeListingCache("detail", cacheKey, cached.version, listing);
   }
 
   return res.status(200).json(

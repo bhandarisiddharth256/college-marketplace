@@ -19,6 +19,7 @@ const cartItemSchema = new mongoose.Schema(
 
 // Prevent same item twice in cart
 cartItemSchema.index({ user: 1, listing: 1 }, { unique: true });
+cartItemSchema.index({ listing: 1 });
 
 const CartItem = mongoose.model("CartItem", cartItemSchema);
 export default CartItem;

@@ -4,6 +4,10 @@ import Message from "../models/Message.model.js";
 import AdminLog from "../models/AdminLog.model.js";
 import ApiResponse from "../utils/ApiResponse.js";
 import asyncHandler from "../utils/asyncHandler.js";
+import {
+  getListingCacheMetrics,
+  invalidateListingCaches,
+} from "../services/listingCache.service.js";
 
 /* Dashboard Stats */
 export const getAdminStats = asyncHandler(async(req,res)=>{
@@ -16,6 +20,10 @@ export const getAdminStats = asyncHandler(async(req,res)=>{
     listings,
     reportedMessages
   }));
+});
+
+export const getCachePerformance = asyncHandler(async (req, res) => {
+  return res.json(new ApiResponse(200, getListingCacheMetrics()));
 });
 
 /* Users with pagination */
@@ -46,6 +54,7 @@ export const deleteListingAdmin = asyncHandler(async(req,res)=>{
 
   listing.isDeleted = true;
   await listing.save();
+  await invalidateListingCaches();
 
   await AdminLog.create({
     admin:req.user._id,

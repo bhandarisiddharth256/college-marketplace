@@ -1,0 +1,23 @@
+{
+  "timestamp": "2026-12-06T20:38:51.589Z",
+  "database": "college_marketplace_bench",
+  "cartAndWishlistRowsPerRound": 50,
+  "original": {
+    "rounds": 30,
+    "samples": 30,
+    "latencyMs": {
+      "p50": 11.456199999999853,
+      "p95": 18.78539999999998,
+      "p99": 42.43049999999994
+    }
+  },
+  "optimized": {
+    "rounds": 30,
+    "samples": 30,
+    "latencyMs": {
+      "p50": 2.4792999999999665,
+      "p95": 3.3694000000000415,
+      "p99": 3.826100000000224
+    }
+  }
+}

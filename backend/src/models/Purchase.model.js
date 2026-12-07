@@ -35,8 +35,8 @@ const purchaseSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-purchaseSchema.index({ buyer: 1 });
-purchaseSchema.index({ seller: 1 });
+purchaseSchema.index({ buyer: 1, createdAt: -1 });
+purchaseSchema.index({ seller: 1, createdAt: -1 });
 
 const Purchase = mongoose.model("Purchase", purchaseSchema);
 export default Purchase;

@@ -5,6 +5,7 @@ import Listing from "../models/Listing.model.js";
 import ApiError from "../utils/ApiError.js";
 import ApiResponse from "../utils/ApiResponse.js";
 import asyncHandler from "../utils/asyncHandler.js";
+import { invalidateListingCaches } from "../services/listingCache.service.js";
 
 /* Refund the authenticated buyer's payment and cancel the purchase. */
 export const refundOrder = asyncHandler(async (req, res) => {
@@ -52,6 +53,7 @@ export const refundOrder = asyncHandler(async (req, res) => {
     { _id: payment.listing, status: "sold" },
     { $set: { status: "available" } }
   );
+  await invalidateListingCaches();
 
   return res.status(200).json(
     new ApiResponse(
